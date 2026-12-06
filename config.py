@@ -47,6 +47,25 @@ def _env_bool(name: str, default: bool) -> bool:
     return raw in {"1", "true", "yes", "on", "да"}
 
 
+def _system_prompt() -> str:
+    """Читает промпт из файла (например, /etc/secrets/agents.md) или из env."""
+    raw_path = _env("SYSTEM_PROMPT_FILE")
+    if raw_path:
+        path = Path(raw_path)
+        if not path.is_absolute():
+            path = BASE_DIR / path
+        try:
+            text = path.read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            raise SystemExit(
+                f"SYSTEM_PROMPT_FILE: не удалось прочитать {path}: {exc}"
+            ) from exc
+        if not text:
+            raise SystemExit(f"SYSTEM_PROMPT_FILE: файл {path} пуст")
+        return text
+    return _env("SYSTEM_PROMPT") or DEFAULT_SYSTEM_PROMPT
+
+
 @dataclass(slots=True)
 class Config:
     token: str
@@ -115,7 +134,7 @@ class Config:
             llm_base_url=_env("LLM_BASE_URL", "http://127.0.0.1:11434/v1"),
             llm_api_key=_env("LLM_API_KEY", "ollama"),
             llm_model=_env("LLM_MODEL", "dolphin3:8b"),
-            system_prompt=_env("SYSTEM_PROMPT") or DEFAULT_SYSTEM_PROMPT,
+            system_prompt=_system_prompt(),
             temperature=_env_float("TEMPERATURE", 0.8),
             top_p=_env_float("TOP_P", 0.95),
             max_tokens=_env_int("MAX_TOKENS", 2048),

@@ -139,6 +139,7 @@ docker compose up -d --build
 | `DB_PATH` | `/app/data/bot.sqlite3` в контейнере |
 | `HEALTH_PORT` / `PORT` | Render задаёт сам; в compose задан `8080` |
 | `SYSTEM_PROMPT` | необязательно, пусто = встроенный |
+| `SYSTEM_PROMPT_FILE` | путь к файлу с промптом; на Render — `/etc/secrets/agents.md` (secret file), приоритет выше `SYSTEM_PROMPT` |
 | `TEMPERATURE`, `MAX_TOKENS`, `HISTORY_*` | по желанию |
 
 API-ключ и токен храни только в секретах хостинга. Не коммить `.env`.
