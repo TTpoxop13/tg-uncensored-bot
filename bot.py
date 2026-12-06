@@ -17,7 +17,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import Message, TelegramObject
 
 from config import Config
-from health import start_health_server
+from health import keepalive_loop, start_health_server
 from llm import LLMClient, LLMError
 from storage import Storage
 
@@ -359,10 +359,27 @@ async def main() -> None:
     router.message.middleware(AccessMiddleware(set(cfg.allowed_user_ids)))
     dispatcher.include_router(router)
     health_runner = None
+    keepalive_task: asyncio.Task[None] | None = None
 
     try:
         if cfg.health_port:
             health_runner = await start_health_server(cfg.health_port)
+
+        if cfg.keepalive_url:
+            if not cfg.health_port:
+                log.warning(
+                    "KEEPALIVE_URL задан, но health-сервер выключен: пинг не запускаю."
+                )
+            else:
+                keepalive_task = asyncio.create_task(
+                    keepalive_loop(cfg.keepalive_url, cfg.keepalive_interval),
+                    name="keepalive",
+                )
+                log.info(
+                    "Keep-alive: %s/healthz каждые %.0f с",
+                    cfg.keepalive_url,
+                    cfg.keepalive_interval,
+                )
 
         try:
             me = await bot.get_me()
@@ -376,6 +393,10 @@ async def main() -> None:
             bot, cfg=cfg, storage=storage, llm=llm, chat_locks={}
         )
     finally:
+        if keepalive_task is not None:
+            keepalive_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await keepalive_task
         if health_runner is not None:
             await health_runner.cleanup()
         await llm.aclose()

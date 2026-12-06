@@ -64,6 +64,8 @@ class Config:
     stream: bool
     request_timeout: float
     health_port: int
+    keepalive_url: str
+    keepalive_interval: float
 
     @classmethod
     def load(cls) -> "Config":
@@ -94,6 +96,20 @@ class Config:
         if not 0 <= health_port <= 65535:
             raise SystemExit(f"HEALTH_PORT/PORT: недопустимый порт {health_port}")
 
+        # Render сам задаёт RENDER_EXTERNAL_URL. Пинг собственного /healthz
+        # не даёт free-инстансу заснуть после 15 минут без входящего трафика.
+        keepalive_url = (_env("KEEPALIVE_URL") or _env("RENDER_EXTERNAL_URL")).rstrip("/")
+        if keepalive_url and not keepalive_url.startswith(("http://", "https://")):
+            keepalive_url = "https://" + keepalive_url
+
+        keepalive_interval = _env_float("KEEPALIVE_INTERVAL", 600.0)
+        if keepalive_interval < 0:
+            raise SystemExit("KEEPALIVE_INTERVAL: отрицательное значение")
+        if keepalive_interval == 0:
+            keepalive_url = ""
+        elif keepalive_interval < 60:
+            raise SystemExit("KEEPALIVE_INTERVAL: минимум 60 секунд или 0 (выключить)")
+
         return cls(
             token=token,
             llm_base_url=_env("LLM_BASE_URL", "http://127.0.0.1:11434/v1"),
@@ -110,4 +126,6 @@ class Config:
             stream=_env_bool("STREAM", True),
             request_timeout=_env_float("REQUEST_TIMEOUT", 600.0),
             health_port=health_port,
+            keepalive_url=keepalive_url,
+            keepalive_interval=keepalive_interval,
         )

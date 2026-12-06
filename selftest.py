@@ -1,12 +1,13 @@
 import asyncio
 import json
 import tempfile
+from contextlib import suppress
 from pathlib import Path
 
 import httpx
 
 from bot import LiveReply, split_point
-from health import start_health_server
+from health import keepalive_loop, keepalive_target, start_health_server
 from llm import LLMClient
 from storage import Storage
 
@@ -100,6 +101,37 @@ async def test_health() -> None:
     print("health server: ok")
 
 
+async def test_keepalive() -> None:
+    from aiohttp import web
+
+    assert keepalive_target("https://x.onrender.com/") == "https://x.onrender.com/healthz"
+
+    hits = 0
+
+    async def handler(request: web.Request) -> web.Response:
+        nonlocal hits
+        hits += 1
+        return web.json_response({"status": "ok"})
+
+    app = web.Application()
+    app.router.add_get("/healthz", handler)
+    runner = web.AppRunner(app, access_log=None)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 18082)
+    await site.start()
+
+    task = asyncio.create_task(keepalive_loop("http://127.0.0.1:18082", 0.05))
+    try:
+        await asyncio.sleep(0.25)
+        assert hits >= 2, hits
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+        await runner.cleanup()
+    print(f"keepalive: ok ({hits} pings)")
+
+
 async def test_llm() -> None:
     async def sse_body():
         for chunk in ["Hel", "lo", ", world"]:
@@ -161,6 +193,7 @@ async def amain() -> None:
     test_split()
     await test_live_reply()
     await test_health()
+    await test_keepalive()
     await test_llm()
     await test_llm_error()
 

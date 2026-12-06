@@ -2,7 +2,7 @@ services:
   - type: web
     name: tg-uncensored-bot
     runtime: docker
-    plan: starter
+    plan: free
     region: frankfurt
     healthCheckPath: /healthz
     autoDeploy: true
@@ -17,5 +17,7 @@ services:
         sync: false
       - key: ALLOWED_USER_IDS
         sync: false
+      - key: KEEPALIVE_INTERVAL
+        value: "600"
       - key: DB_PATH
         value: /app/data/bot.sqlite3
