@@ -304,6 +304,14 @@ async def on_text(
         messages += [{"role": item.role, "content": item.content} for item in history]
         messages.append({"role": "user", "content": text})
 
+        log.info(
+            "Запрос: chat=%s model=%s history=%d prompt_chars=%d",
+            chat_id,
+            model,
+            len(history),
+            len(text),
+        )
+
         live = LiveReply(bot, message)
         await live.start()
 
@@ -342,6 +350,7 @@ async def on_text(
         if answer.strip():
             storage.add_message(chat_id, "user", text)
             storage.add_message(chat_id, "assistant", answer)
+            log.info("Ответ: chat=%s chars=%d", chat_id, len(answer))
 
 
 @router.message()
