@@ -13,6 +13,8 @@ Telegram-бот с потоковым выводом ответов от люб�
 или VPS + Docker. В облаке локальный Ollama недоступен, поэтому там нужен внешний
 OpenAI-совместимый API (например, OpenRouter с uncensored-моделью).
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/TTpoxop13/tg-uncensored-bot)
+
 ## Что внутри
 
 | Файл | Назначение |

@@ -1,5 +1,7 @@
 # Автономная работа 24/7
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/TTpoxop13/tg-uncensored-bot)
+
 BotFather выдаёт только токен — сам бот там не живёт. Чтобы он работал без твоего ПК,
 процесс нужно поставить на хостинг, а модель — на внешний API: локальный Ollama
 недоступен, когда компьютер выключен.
