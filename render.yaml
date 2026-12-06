@@ -10,14 +10,22 @@ services:
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: LLM_BASE_URL
-        value: https://api.vsegpt.ru/v1
+        value: https://text.pollinations.ai/openai
       - key: LLM_API_KEY
-        sync: false
+        value: "-"
       - key: LLM_MODEL
-        value: nousresearch/hermes-4-405b
+        value: openai-fast
       - key: ALLOWED_USER_IDS
         sync: false
       - key: KEEPALIVE_INTERVAL
         value: "600"
       - key: DB_PATH
         value: /app/data/bot.sqlite3
+      - key: SYSTEM_PROMPT_FILE
+        value: /etc/secrets/agents-chat.b64
+      - key: SYSTEM_PROMPT_FILE_B64
+        value: "1"
+      - key: HISTORY_MESSAGES
+        value: "8"
+      - key: HISTORY_CHARS
+        value: "5000"

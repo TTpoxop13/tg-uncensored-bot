@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import re
 import time
@@ -47,6 +48,22 @@ class AccessMiddleware(BaseMiddleware):
                     )
                 return None
         return await handler(event, data)
+
+
+def friendly_llm_error(exc: LLMError) -> str:
+    raw = str(exc)
+    if "402" in raw and "FREE_LIMIT" in raw:
+        return (
+            "⏳ Бесплатный лимит Pollinations: один запрос в 45 секунд. "
+            "Подожди немного и повтори."
+        )
+    if "413" in raw:
+        return (
+            "⚠️ Слишком длинный запрос: бесплатный лимит 16 000 символов "
+            "(промпт + история + сообщение). Сократи текст или подключи "
+            "API-ключ Pollinations."
+        )
+    return f"⚠️ Бэкенд недоступен: {raw}"
 
 
 def split_point(text: str, limit: int) -> int:
@@ -315,11 +332,10 @@ async def on_text(
         live = LiveReply(bot, message)
         await live.start()
 
-        try:
-            await bot.send_chat_action(chat_id, "typing")
+        async def generate(msgs: list[dict[str, str]]) -> None:
             if cfg.stream:
                 async for delta in llm.stream_chat(
-                    messages,
+                    msgs,
                     model=model,
                     temperature=temperature,
                     top_p=cfg.top_p,
@@ -328,18 +344,28 @@ async def on_text(
                     await live.feed(delta)
             else:
                 answer_text = await llm.chat(
-                    messages,
+                    msgs,
                     model=model,
                     temperature=temperature,
                     top_p=cfg.top_p,
                     max_tokens=cfg.max_tokens,
                 )
                 await live.feed(answer_text)
+
+        try:
+            await bot.send_chat_action(chat_id, "typing")
+            try:
+                await generate(messages)
+            except LLMError as exc:
+                if "413" not in str(exc) or len(messages) <= 2:
+                    raise
+                log.warning("LLM 413: повторяю без истории")
+                await generate([messages[0], messages[-1]])
         except asyncio.CancelledError:
             raise
         except LLMError as exc:
             log.warning("LLM error: %s", exc)
-            await live.fail(f"⚠️ Бэкенд недоступен: {exc}")
+            await live.fail(friendly_llm_error(exc))
             return
         except Exception:
             log.exception("Неожиданная ошибка генерации")
@@ -397,7 +423,19 @@ async def main() -> None:
             return
 
         await bot.delete_webhook(drop_pending_updates=False)
-        log.info("Бот @%s запущен. Модель: %s", me.username, cfg.llm_model)
+        prompt_digest = hashlib.sha256(cfg.system_prompt.encode("utf-8")).hexdigest()[:12]
+        log.info(
+            "Бот @%s запущен. Модель: %s, база: %s, стрим: %s",
+            me.username,
+            cfg.llm_model,
+            cfg.llm_base_url,
+            cfg.stream,
+        )
+        log.info(
+            "Системный промпт: %d символов, sha256:%s",
+            len(cfg.system_prompt),
+            prompt_digest,
+        )
         await dispatcher.start_polling(
             bot, cfg=cfg, storage=storage, llm=llm, chat_locks={}
         )

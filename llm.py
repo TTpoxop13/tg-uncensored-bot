@@ -33,7 +33,7 @@ class LLMClient:
 
     def _headers(self) -> dict[str, str]:
         headers = {"Content-Type": "application/json"}
-        if self._api_key:
+        if self._api_key and self._api_key.lower() not in {"-", "none", "no-auth"}:
             headers["Authorization"] = f"Bearer {self._api_key}"
         return headers
 
