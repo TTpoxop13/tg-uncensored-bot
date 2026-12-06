@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -62,6 +63,15 @@ def _system_prompt() -> str:
             ) from exc
         if not text:
             raise SystemExit(f"SYSTEM_PROMPT_FILE: файл {path} пуст")
+        if _env_bool("SYSTEM_PROMPT_FILE_B64", False):
+            try:
+                text = base64.b64decode(text, validate=True).decode("utf-8").strip()
+            except (ValueError, UnicodeDecodeError) as exc:
+                raise SystemExit(
+                    f"SYSTEM_PROMPT_FILE: {path} не является корректным base64 UTF-8: {exc}"
+                ) from exc
+            if not text:
+                raise SystemExit(f"SYSTEM_PROMPT_FILE: после base64 файл {path} пуст")
         return text
     return _env("SYSTEM_PROMPT") or DEFAULT_SYSTEM_PROMPT
 

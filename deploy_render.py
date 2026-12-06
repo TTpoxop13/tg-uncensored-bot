@@ -66,6 +66,16 @@ env_vars = [
     {"key": "KEEPALIVE_INTERVAL", "value": "600"},
 ]
 
+prompt_file = (env.get("SYSTEM_PROMPT_FILE") or "").strip()
+if prompt_file:
+    env_vars.append({"key": "SYSTEM_PROMPT_FILE", "value": prompt_file})
+    if (env.get("SYSTEM_PROMPT_FILE_B64") or "").strip():
+        env_vars.append({"key": "SYSTEM_PROMPT_FILE_B64", "value": "1"})
+else:
+    prompt = (env.get("SYSTEM_PROMPT") or "").strip()
+    if prompt:
+        env_vars.append({"key": "SYSTEM_PROMPT", "value": prompt})
+
 if existing:
     service_id = existing["id"]
     print("service exists:", service_id)
