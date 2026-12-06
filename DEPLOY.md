@@ -9,18 +9,19 @@ BotFather выдаёт только токен — сам бот там не ж�
 Схема одна для всех вариантов:
 
 ```
-Telegram  ->  контейнер с ботом на хостинге  ->  OpenAI-совместимый API (OpenRouter и т.п.)
+Telegram  ->  контейнер с ботом на хостинге  ->  OpenAI-совместимый API (VseGPT и т.п.)
 ```
 
 Нужно один раз получить:
 
 1. Токен бота у `@BotFather`.
-2. API-ключ LLM-провайдера. Рекомендую OpenRouter: там есть uncensored-модели
-   (Dolphin, Venice и подобные) и обычный OpenAI-формат.
+2. API-ключ LLM-провайдера. По умолчанию — VseGPT (`https://api.vsegpt.ru/v1`):
+   работает из России без VPN, оплата картой, есть abliterated-модели.
 3. ID модели из каталога провайдера — точную строку вида `vendor/model`.
-   На openrouter.ai/models ищи `dolphin`, `venice`, `uncensored`.
-   Бесплатные модели могут требовать разрешения на использование промптов
-   в настройках приватности; платные — нет. Наличие и цены меняются, проверяй каталог.
+   На VseGPT каталог: `https://vsegpt.ru/Docs/Models`. Бесплатный тестовый тариф
+   открывает не все модели: если API отвечает `This model is not available on your
+   subscription plan`, выбери другую из каталога или оплати тариф. Наличие и цены
+   меняются, проверяй каталог.
 
 Дальше выбери один вариант.
 
@@ -44,13 +45,12 @@ Telegram  ->  контейнер с ботом на хостинге  ->  OpenAI
 
 1. Залей папку проекта в **приватный** репозиторий GitHub. `.env` туда не коммить —
    в репозитории есть только `.env.example` и `.env.cloud.example`.
-2. Получи ключ OpenRouter и выбери ID uncensored-модели.
+2. Получи ключ VseGPT (или другого OpenAI-совместимого провайдера) и выбери ID модели.
 3. Зайди на dashboard.render.com → **New +** → **Blueprint** → подключи GitHub →
    выбери репозиторий. Render прочитает `render.yaml`.
 4. Render попросит значения секретов:
    - `TELEGRAM_BOT_TOKEN` — токен BotFather;
-   - `LLM_API_KEY` — ключ OpenRouter;
-   - `LLM_MODEL` — точный ID модели (не `CHANGE_ME`);
+   - `LLM_API_KEY` — ключ VseGPT;
    - `ALLOWED_USER_IDS` — пока оставь пустым, впишешь после `/id`.
 5. Нажми Apply/Deploy. Дождись в логах строки `Бот @username запущен`.
 6. Открой бота в Telegram, отправь `/id`, получи свой user ID.
@@ -74,7 +74,7 @@ Render или VPS с volume.
    Railway сам найдёт `Dockerfile`.
 3. В **Variables** добавь:
    - `TELEGRAM_BOT_TOKEN`
-   - `LLM_BASE_URL` = `https://openrouter.ai/api/v1`
+   - `LLM_BASE_URL` = `https://api.vsegpt.ru/v1`
    - `LLM_API_KEY`
    - `LLM_MODEL` = точный ID модели
    - `ALLOWED_USER_IDS` = пусто на первый запуск
@@ -132,7 +132,7 @@ docker compose up -d --build
 | Переменная | Значение |
 |---|---|
 | `TELEGRAM_BOT_TOKEN` | токен BotFather |
-| `LLM_BASE_URL` | `https://openrouter.ai/api/v1` или другой OpenAI-совместимый URL |
+| `LLM_BASE_URL` | `https://api.vsegpt.ru/v1` или другой OpenAI-совместимый URL |
 | `LLM_API_KEY` | ключ провайдера |
 | `LLM_MODEL` | точный ID модели из каталога |
 | `ALLOWED_USER_IDS` | твой user ID (узнать: `/id`), можно несколько через запятую |

@@ -11,7 +11,7 @@ Telegram-бот с потоковым выводом ответов от люб�
 
 **Нужна работа 24/7 без твоего ПК?** Смотри [DEPLOY.md](DEPLOY.md): Render, Railway
 или VPS + Docker. В облаке локальный Ollama недоступен, поэтому там нужен внешний
-OpenAI-совместимый API (например, OpenRouter с uncensored-моделью). На free-плане
+OpenAI-совместимый API (например, VseGPT с uncensored-моделью). На free-плане
 Render бот пингует свой `/healthz`, чтобы инстанс не засыпал.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/TTpoxop13/tg-uncensored-bot)

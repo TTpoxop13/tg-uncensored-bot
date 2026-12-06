@@ -10,11 +10,11 @@ services:
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: LLM_BASE_URL
-        value: https://openrouter.ai/api/v1
+        value: https://api.vsegpt.ru/v1
       - key: LLM_API_KEY
         sync: false
       - key: LLM_MODEL
-        sync: false
+        value: nousresearch/hermes-4-405b
       - key: ALLOWED_USER_IDS
         sync: false
       - key: KEEPALIVE_INTERVAL
