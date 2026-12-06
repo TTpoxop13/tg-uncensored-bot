@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: tg-uncensored-bot
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: LLM_BASE_URL
+        value: https://openrouter.ai/api/v1
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: ALLOWED_USER_IDS
+        sync: false
+      - key: DB_PATH
+        value: /app/data/bot.sqlite3
