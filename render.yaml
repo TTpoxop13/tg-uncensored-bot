@@ -22,9 +22,9 @@ services:
       - key: DB_PATH
         value: /app/data/bot.sqlite3
       - key: SYSTEM_PROMPT_FILE
-        value: /etc/secrets/agents-chat.b64
+        value: prompt_chat.md
       - key: SYSTEM_PROMPT_FILE_B64
-        value: "1"
+        value: "0"
       - key: HISTORY_MESSAGES
         value: "8"
       - key: HISTORY_CHARS

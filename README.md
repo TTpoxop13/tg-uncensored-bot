@@ -11,8 +11,9 @@ Telegram-бот с потоковым выводом ответов от люб�
 
 **Нужна работа 24/7 без твоего ПК?** Смотри [DEPLOY.md](DEPLOY.md): Render, Railway
 или VPS + Docker. В облаке локальный Ollama недоступен, поэтому там нужен внешний
-OpenAI-совместимый API (например, VseGPT с uncensored-моделью). На free-плане
-Render бот пингует свой `/healthz`, чтобы инстанс не засыпал.
+OpenAI-совместимый API. По умолчанию проект настроен на бесплатный Pollinations
+(`openai-fast`, без ключа), а для uncensored-моделей — VseGPT или локальные веса.
+На free-плане Render бот пингует свой `/healthz`, чтобы инстанс не засыпал.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/TTpoxop13/tg-uncensored-bot)
 
@@ -24,6 +25,7 @@ Render бот пингует свой `/healthz`, чтобы инстанс не
 | `llm.py` | клиент `/v1/chat/completions` с SSE-стримингом, без SDK |
 | `storage.py` | SQLite: история чатов и настройки на чат |
 | `config.py` | чтение `.env`, значения по умолчанию |
+| `prompt_chat.md` | сокращённая версия `AGENTS.md` (~8.4k символов) под бесплатный лимит 16k |
 | `health.py` | HTTP `/healthz` и self-ping для free-планов |
 | `selftest.py` | офлайн-проверки: БД, нарезка сообщений, SSE, health |
 | `Dockerfile`, `docker-compose.yml` | запуск на VPS и PaaS |
@@ -103,6 +105,25 @@ setx OLLAMA_CONTEXT_LENGTH 8192
 
 Для llama.cpp и LM Studio ключ обычно не нужен, но поле `LLM_API_KEY` можно оставить пустым.
 
+### Бесплатный Pollinations (без ключа)
+
+```
+LLM_BASE_URL=https://text.pollinations.ai/openai
+LLM_MODEL=openai-fast
+LLM_API_KEY=-
+SYSTEM_PROMPT_FILE=prompt_chat.md
+HISTORY_MESSAGES=8
+HISTORY_CHARS=5000
+```
+
+`LLM_API_KEY=-` — это сигнал клиенту не отправлять заголовок `Authorization`.
+Анонимный тариф: 1 запрос в 45 секунд на IP и до 16 000 символов на все
+сообщения (промпт + история + запрос). Стриминг SSE работает. Бесплатный ключ
+на `https://enter.pollinations.ai/` снимает лимит длины и повышает частоту.
+Модель `openai-fast` — GPT-класса с модерацией провайдера; приложение своих
+фильтров не добавляет, но и чужие не обходит. Для полностью uncensored нужны
+локальные веса или платная abliterated-модель.
+
 ## Команды в Telegram
 
 | Команда | Действие |
@@ -127,14 +148,16 @@ setx OLLAMA_CONTEXT_LENGTH 8192
 |---|---|---|
 | `TELEGRAM_BOT_TOKEN` | — | токен BotFather, обязателен |
 | `LLM_BASE_URL` | `http://127.0.0.1:11434/v1` | корень OpenAI-совместимого API |
-| `LLM_API_KEY` | `ollama` | Bearer-токен, если сервер требует |
+| `LLM_API_KEY` | `ollama` | Bearer-токен; `-` = не отправлять заголовок (Pollinations без ключа) |
 | `LLM_MODEL` | `dolphin3:8b` | модель по умолчанию |
 | `SYSTEM_PROMPT` | встроенный | пусто = промпт из `config.py` |
+| `SYSTEM_PROMPT_FILE` | — | путь к файлу с промптом; приоритет выше `SYSTEM_PROMPT` |
+| `SYSTEM_PROMPT_FILE_B64` | `0` | `1`, если файл содержит base64 от UTF-8 текста |
 | `TEMPERATURE` | `0.8` | температура по умолчанию |
 | `TOP_P` | `0.95` | top_p |
 | `MAX_TOKENS` | `2048` | лимит ответа, 0 = не передавать |
-| `HISTORY_MESSAGES` | `40` | сколько последних сообщений слать |
-| `HISTORY_CHARS` | `24000` | суммарный лимит символов истории |
+| `HISTORY_MESSAGES` | `40` | сколько последних сообщений слать (для Pollinations: `8`) |
+| `HISTORY_CHARS` | `24000` | суммарный лимит символов истории (для Pollinations: `5000`) |
 | `ALLOWED_USER_IDS` | пусто | белый список ID; пусто = доступ всем |
 | `DB_PATH` | `data/bot.sqlite3` | файл SQLite |
 | `STREAM` | `true` | потоковый вывод; `false` = одним куском |
@@ -173,8 +196,12 @@ ollama list
   или подними контекст бэкенда.
 - **`Telegram отклонил токен`** — токен с лишними пробелами/кавычками либо отозван
   через BotFather.
-- **Долгие ответы** — правки сообщений идут не чаще раза в 1.3 с; при флуд-лимите
+- **`Долгие ответы`** — правки сообщений идут не чаще раза в 1.3 с; при флуд-лимите
   бот ждёт `retry_after` и продолжает.
+- **`402 FREE_LIMIT`** — бесплатный Pollinations: 1 запрос в 45 секунд на IP.
+  Подожди или возьми бесплатный ключ на `https://enter.pollinations.ai/`.
+- **`413 PAYLOAD_TOO_LARGE`** — промпт + история + запрос длиннее 16 000 символов.
+  Уменьши `HISTORY_CHARS`/`HISTORY_MESSAGES` или подключи ключ Pollinations.
 
 ## Ограничения
 

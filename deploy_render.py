@@ -22,9 +22,18 @@ def need(key: str) -> str:
 
 api_key = need("RENDER_API_KEY")
 bot_token = need("TELEGRAM_BOT_TOKEN")
-llm_key = need("LLM_API_KEY")
+llm_key = (env.get("LLM_API_KEY") or "").strip() or "-"
 llm_base = need("LLM_BASE_URL")
 llm_model = need("LLM_MODEL")
+
+
+def value(name: str, default: str) -> str:
+    return (env.get(name) or "").strip() or default
+
+
+def flag(name: str) -> str:
+    raw = (env.get(name) or "").strip().lower()
+    return "1" if raw in {"1", "true", "yes", "on", "да"} else "0"
 
 client = httpx.Client(
     base_url=BASE,
@@ -63,14 +72,20 @@ env_vars = [
     {"key": "LLM_MODEL", "value": llm_model},
     {"key": "ALLOWED_USER_IDS", "value": (env.get("ALLOWED_USER_IDS") or "").strip()},
     {"key": "DB_PATH", "value": "/app/data/bot.sqlite3"},
-    {"key": "KEEPALIVE_INTERVAL", "value": "600"},
+    {"key": "KEEPALIVE_INTERVAL", "value": value("KEEPALIVE_INTERVAL", "600")},
+    {"key": "MAX_TOKENS", "value": value("MAX_TOKENS", "2048")},
+    {"key": "HISTORY_MESSAGES", "value": value("HISTORY_MESSAGES", "8")},
+    {"key": "HISTORY_CHARS", "value": value("HISTORY_CHARS", "5000")},
+    {"key": "STREAM", "value": flag("STREAM") if (env.get("STREAM") or "").strip() else "1"},
+    {"key": "REQUEST_TIMEOUT", "value": value("REQUEST_TIMEOUT", "600")},
 ]
 
 prompt_file = (env.get("SYSTEM_PROMPT_FILE") or "").strip()
 if prompt_file:
     env_vars.append({"key": "SYSTEM_PROMPT_FILE", "value": prompt_file})
-    if (env.get("SYSTEM_PROMPT_FILE_B64") or "").strip():
-        env_vars.append({"key": "SYSTEM_PROMPT_FILE_B64", "value": "1"})
+    env_vars.append(
+        {"key": "SYSTEM_PROMPT_FILE_B64", "value": flag("SYSTEM_PROMPT_FILE_B64")}
+    )
 else:
     prompt = (env.get("SYSTEM_PROMPT") or "").strip()
     if prompt:

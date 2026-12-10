@@ -9,7 +9,7 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY bot.py config.py llm.py storage.py health.py ./
+COPY bot.py config.py llm.py storage.py health.py prompt_chat.md ./
 
 RUN mkdir -p /app/data
 ENV DB_PATH=/app/data/bot.sqlite3
