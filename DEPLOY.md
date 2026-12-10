@@ -161,6 +161,7 @@ docker compose up -d --build
 | `SYSTEM_PROMPT_FILE_B64` | `1`, если файл содержит base64 от UTF-8 текста |
 | `HISTORY_MESSAGES`, `HISTORY_CHARS` | для Pollinations держи `8` / `5000`, иначе 16k-лимит |
 | `MAX_TOKENS`, `TEMPERATURE`, `STREAM` | по желанию |
+| `LLM_SMOKE_TEST` | `1` = при старте один пробный запрос к LLM с записью результата в лог; после проверки верни `0` |
 
 API-ключ и токен храни только в секретах хостинга. Не коммить `.env`.
 
