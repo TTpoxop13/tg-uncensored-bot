@@ -91,6 +91,7 @@ class Config:
     allowed_user_ids: frozenset[int]
     db_path: Path
     stream: bool
+    smoke_test: bool
     request_timeout: float
     health_port: int
     keepalive_url: str
@@ -153,6 +154,7 @@ class Config:
             allowed_user_ids=frozenset(allowed),
             db_path=db_path,
             stream=_env_bool("STREAM", True),
+            smoke_test=_env_bool("LLM_SMOKE_TEST", False),
             request_timeout=_env_float("REQUEST_TIMEOUT", 600.0),
             health_port=health_port,
             keepalive_url=keepalive_url,

@@ -422,6 +422,26 @@ async def main() -> None:
             log.error("Telegram отклонил токен. Проверь TELEGRAM_BOT_TOKEN.")
             return
 
+        if cfg.smoke_test:
+            try:
+                probe = await llm.chat(
+                    [
+                        {"role": "system", "content": cfg.system_prompt},
+                        {"role": "user", "content": "Ответь одним словом: ок"},
+                    ],
+                    model=cfg.llm_model,
+                    temperature=0.0,
+                    top_p=1.0,
+                    max_tokens=16,
+                )
+                log.info(
+                    "LLM smoke test: OK (%d chars): %s",
+                    len(probe),
+                    probe[:80].replace("\n", " "),
+                )
+            except Exception as exc:
+                log.error("LLM smoke test FAILED: %s", exc)
+
         await bot.delete_webhook(drop_pending_updates=False)
         prompt_digest = hashlib.sha256(cfg.system_prompt.encode("utf-8")).hexdigest()[:12]
         log.info(
